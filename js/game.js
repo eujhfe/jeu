@@ -40,7 +40,7 @@ export class Game {
     this.won = false;
     this.quests = [];
     this.questsVersion = 0;
-    this.timers = { water: 0.25, collapse: 2, mushroom: 5, quests: 0.5, shelter: 1.5, autosave: 30, place: 0, eat: 0, thunder: 5 };
+    this.timers = { water: 0.25, collapse: 2, mushroom: 5, quests: 0.5, shelter: 1.5, autosave: 30, place: 0, eat: 0, thunder: 5, trees: 12 };
     this.msgCd = {};
   }
 
@@ -70,7 +70,7 @@ export class Game {
     this.weather = { state: 'clear', t: 100 + this.rng() * 120, intensity: 0, flashT: 0 };
     this.shelterValid = false;
     this.won = false;
-    this.timers = { water: 0.25, collapse: 2, mushroom: 5, quests: 0.5, shelter: 1.5, autosave: 30, place: 0, eat: 0, thunder: 5 };
+    this.timers = { water: 0.25, collapse: 2, mushroom: 5, quests: 0.5, shelter: 1.5, autosave: 30, place: 0, eat: 0, thunder: 5, trees: 12 };
     this.initQuests();
     this.give('apple', 2);
     this.give('berry', 3);
@@ -157,7 +157,7 @@ export class Game {
     this.won = !!data.won;
     this.falling = [];
     this.shelterValid = false;
-    this.timers = { water: 0.25, collapse: 2, mushroom: 5, quests: 0.5, shelter: 1.5, autosave: 30, place: 0, eat: 0, thunder: 5 };
+    this.timers = { water: 0.25, collapse: 2, mushroom: 5, quests: 0.5, shelter: 1.5, autosave: 30, place: 0, eat: 0, thunder: 5, trees: 12 };
     this.initQuests();
     for (const id of data.quests || []) {
       const q = this.quests.find((qq) => qq.id === id);
@@ -197,6 +197,11 @@ export class Game {
     if (this.timers.mushroom <= 0) {
       this.timers.mushroom = 5;
       this.growMushrooms();
+    }
+    this.timers.trees -= dt;
+    if (this.timers.trees <= 0) {
+      this.timers.trees = 12;
+      this.growFlora();
     }
     this.updateFalling(dt);
     this.timers.quests -= dt;
@@ -565,7 +570,7 @@ export class Game {
       }
       for (const [i, units] of world.barrelWater) {
         const x = i % world.w, y = (i / world.w) | 0;
-        if (y === world.firstBlock[x]) {
+        if (world.skyOpen(x, y)) {
           world.barrelWater.set(i, Math.min(5, units + 0.06 * w.intensity * dt));
         }
       }
@@ -607,6 +612,50 @@ export class Game {
       world.set(f.tx, ty, T.RUBBLE);
       this.sfx.play('place');
       this.falling.splice(k, 1);
+    }
+  }
+
+  growFlora() {
+    const world = this.world;
+    let woodCount = 0;
+    for (const t of world.tiles) if (t === T.WOOD) woodCount++;
+    let grew = false;
+    for (let k = 0; k < 6; k++) {
+      const x = 2 + ((this.rng() * (world.w - 4)) | 0);
+      const surf = world.heights[x];
+      if (world.get(x, surf) !== T.GRASS) continue;
+      if (this.rng() < 0.5 && woodCount < 280) {
+        const th = 3 + ((this.rng() * 3) | 0);
+        let ok = true;
+        for (let ty = surf - th - 2; ty < surf; ty++) {
+          const t = world.get(x, ty);
+          if (t !== T.AIR && t !== T.LEAVES) { ok = false; break; }
+        }
+        for (let dx = -2; dx <= 2 && ok; dx++) {
+          if (world.get(x + dx, surf - 1) === T.WOOD || world.get(x + dx, surf - 2) === T.WOOD) ok = false;
+        }
+        if (!ok) continue;
+        for (let ty = surf - th; ty < surf; ty++) world.set(x, ty, T.WOOD);
+        const top = surf - th;
+        for (let dx = -2; dx <= 2; dx++) {
+          for (let dy = -2; dy <= 1; dy++) {
+            if (Math.abs(dx) + Math.abs(dy) < 4 && world.get(x + dx, top + dy) === T.AIR) {
+              world.set(x + dx, top + dy, T.LEAVES);
+            }
+          }
+        }
+        woodCount += th;
+        grew = true;
+      } else if (this.rng() < 0.3) {
+        if (world.get(x, surf - 1) === T.AIR && world.get(x, surf - 2) === T.AIR) {
+          world.set(x, surf - 1, T.BUSH);
+          grew = true;
+        }
+      }
+    }
+    if (grew && (this.msgCd.grow === undefined || this.msgCd.grow + 180 < this.playTime)) {
+      this.msgCd.grow = this.playTime;
+      if (this.ui) this.ui.toast('La nature reprend ses droits : arbres et buissons repoussent. 🌱', 'info');
     }
   }
 
