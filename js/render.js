@@ -1,7 +1,4 @@
-import { T, TILE, SOLID } from './constants.js';
-
-const DAY_LENGTH = 200;
-const CYCLE = 300;
+import { T, TILE, SOLID, DAY_LENGTH, CYCLE } from './constants.js';
 
 function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
 
