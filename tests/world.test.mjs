@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { World, mulberry32 } from '../js/world.js';
-import { T, SURFACE, WORLD_W, WORLD_H } from '../js/constants.js';
+import { T, TILE, SURFACE, WORLD_W, WORLD_H } from '../js/constants.js';
 import { Game } from '../js/game.js';
 import { Player } from '../js/player.js';
 
@@ -152,4 +152,39 @@ test('la flore repousse : arbres et buissons réapparaissent', () => {
   for (let i = 0; i < 40; i++) g.growFlora();
   assert.ok(count(T.WOOD) > woodBefore, 'des arbres repoussent');
   assert.ok(count(T.BUSH) > bushBefore, 'des buissons repoussent');
+});
+
+test('simulation complète : un baril dehors se remplit sous la pluie', () => {
+  const g = new Game();
+  g.world = new World();
+  g.world.generate(808);
+  const x = 70;
+  const surf = g.world.heights[x];
+  g.player = new Player(x * TILE, (surf - 3) * TILE);
+  g.rng = mulberry32(3);
+  g.world.set(x, surf - 1, T.BARREL);
+  g.world.barrelWater.set(g.world.idx(x, surf - 1), 0);
+  g.weather = { state: 'rain', t: 99999, intensity: 0.55, flashT: 0 };
+  g.state = 'play';
+  for (let i = 0; i < 2000; i++) g.update(0.05);
+  const units = g.world.barrelWater.get(g.world.idx(x, surf - 1));
+  assert.ok(units >= 1, `le baril a recueilli au moins 1 dose après 100 s de pluie (reçu : ${units})`);
+});
+
+test('simulation complète : un baril couvert ne se remplit pas', () => {
+  const g = new Game();
+  g.world = new World();
+  g.world.generate(808);
+  const x = 70;
+  const surf = g.world.heights[x];
+  g.player = new Player(x * TILE, (surf - 3) * TILE);
+  g.rng = mulberry32(3);
+  g.world.set(x, surf - 1, T.BARREL);
+  g.world.set(x, surf - 2, T.PLANK);
+  g.world.barrelWater.set(g.world.idx(x, surf - 1), 0);
+  g.weather = { state: 'rain', t: 99999, intensity: 0.55, flashT: 0 };
+  g.state = 'play';
+  for (let i = 0; i < 2000; i++) g.update(0.05);
+  const units = g.world.barrelWater.get(g.world.idx(x, surf - 1));
+  assert.equal(units, 0, 'le baril sous un toit reste vide');
 });

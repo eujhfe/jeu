@@ -1,4 +1,4 @@
-import { ITEMS, RECIPES } from './constants.js';
+import { ITEMS, RECIPES, GAME_VERSION } from './constants.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -49,6 +49,7 @@ export class UI {
     });
 
     $('btn-continue').disabled = !game.hasSave();
+    $('menu-version').textContent = `version ${GAME_VERSION}`;
     this.updateQuests();
   }
 
