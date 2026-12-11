@@ -6,12 +6,24 @@ Un jeu de survie 2D complet, dans ton navigateur : **creuse ton jardin et constr
 
 Aucune installation, aucun build : c'est du HTML/JS pur.
 
+### Option 0 — fichier unique (le plus simple)
+
+Ouvre **`mon-abri-souterrain.html`** : tout le jeu (HTML + CSS + JS) est dans ce seul fichier. Tu peux le télécharger tout seul et le double-cliquer n'importe où.
+
+### Option 1 — version modulaire
+
 ```bash
-# option 1 : serveur local
+# serveur local
 python3 -m http.server 8080
 # puis ouvrir http://localhost:8080
+```
 
-# option 2 : double-cliquer sur index.html (fonctionne aussi dans la plupart des navigateurs)
+⚠️ Dans ce cas, garde tous les fichiers ensemble (`index.html`, `style.css`, `js/`) — ouvrir `index.html` seul donne une page blanche sans style.
+
+### Regénérer le fichier unique
+
+```bash
+node tools/build-single.mjs
 ```
 
 ## 🎮 Gameplay
