@@ -37,7 +37,9 @@ node tools/build-single.mjs
   - la **pluie** (et les orages) remplit d'eau tout ce qui est ouvert — couvre tes puits avec des **aérations** ;
   - sous terre sans ventilation, ton **oxygène** descend : garde un conduit d'air ;
   - la terre suspendue peut s'**effondrer** : place des **poutres** ;
-  - les **champignons** poussent dans les grottes sombres — à cuire avant de manger.
+  - les **champignons** poussent dans les grottes sombres — à cuire avant de manger ;
+  - les **arbres et buissons repoussent** tout seuls dans le jardin : bois et baies ne s'épuisent jamais ;
+  - le **baril** se remplit sous la pluie s'il est à l'air libre (rien au-dessus de lui). L'eau des flaques rend parfois malade.
 - **Objectif final** : un **abri validé** — une pièce close d'au moins 24 cases, aérée, éclairée par 2 sources de lumière minimum, et meublée d'un lit, d'un coffre et d'un baril à eau. Une liste d'objectifs te guide pas à pas.
 
 ## ⌨️ Contrôles

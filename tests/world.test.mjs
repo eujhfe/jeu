@@ -2,6 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { World, mulberry32 } from '../js/world.js';
 import { T, SURFACE, WORLD_W, WORLD_H } from '../js/constants.js';
+import { Game } from '../js/game.js';
+import { Player } from '../js/player.js';
 
 test('la génération crée un terrain avec minerais, arbres et grottes', () => {
   const w = new World();
@@ -121,4 +123,33 @@ test('le spawn du joueur est dégagé', () => {
     assert.equal(w.get(wx, surf + dy), T.AIR, `case de spawn libre en y=${dy}`);
   }
   assert.ok(surf >= SURFACE - 2 && surf <= SURFACE + 2);
+});
+
+test("un baril à l'air libre voit le ciel, pas s'il est couvert", () => {
+  const w = new World();
+  w.generate(31);
+  const x = 40;
+  const surf = w.heights[x];
+  w.set(x, surf - 1, T.BARREL);
+  assert.ok(w.skyOpen(x, surf - 1), 'le baril posé en plein air est exposé à la pluie');
+  w.set(x, surf - 2, T.PLANK);
+  assert.ok(!w.skyOpen(x, surf - 1), 'le baril couvert ne se remplit pas');
+});
+
+test('la flore repousse : arbres et buissons réapparaissent', () => {
+  const g = new Game();
+  g.world = new World();
+  g.world.generate(2468);
+  g.player = new Player(10, 10);
+  g.rng = mulberry32(11);
+  const count = (id) => {
+    let n = 0;
+    for (const t of g.world.tiles) if (t === id) n++;
+    return n;
+  };
+  const woodBefore = count(T.WOOD);
+  const bushBefore = count(T.BUSH);
+  for (let i = 0; i < 40; i++) g.growFlora();
+  assert.ok(count(T.WOOD) > woodBefore, 'des arbres repoussent');
+  assert.ok(count(T.BUSH) > bushBefore, 'des buissons repoussent');
 });
