@@ -1,0 +1,74 @@
+# 🏠 Mon Abri Souterrain
+
+Un jeu de survie 2D complet, dans ton navigateur : **creuse ton jardin et construis l'abri souterrain parfait** avant que la faim, la soif, la pluie et les éboulements ne viennent à bout de toi.
+
+## 🚀 Lancer le jeu
+
+Aucune installation, aucun build : c'est du HTML/JS pur.
+
+```bash
+# option 1 : serveur local
+python3 -m http.server 8080
+# puis ouvrir http://localhost:8080
+
+# option 2 : double-cliquer sur index.html (fonctionne aussi dans la plupart des navigateurs)
+```
+
+## 🎮 Gameplay
+
+- **Explore** un jardin généré procéduralement : arbres, buissons à baies, puis sous terre de la terre, de la pierre, du charbon, du fer, de l'or et des cristaux, avec des grottes naturelles.
+- **Gère tes besoins** : faim, soif, énergie, oxygène et vie. Mange, bois, dors la nuit au lit.
+- **Creuse** (clic gauche maintenu) avec des pioches de plus en plus efficaces : bois → pierre → fer.
+- **Construis** : murs en planches ou en pierre, échelles, torches, lanternes, portes, poutres de soutien, coffres, barils à eau, feux de camp, aérations.
+- **Craft** deux établis : l'atelier (touche `C`) et le feu de camp (cuisine, fonte du fer).
+- **Survis aux éléments** :
+  - la **pluie** (et les orages) remplit d'eau tout ce qui est ouvert — couvre tes puits avec des **aérations** ;
+  - sous terre sans ventilation, ton **oxygène** descend : garde un conduit d'air ;
+  - la terre suspendue peut s'**effondrer** : place des **poutres** ;
+  - les **champignons** poussent dans les grottes sombres — à cuire avant de manger.
+- **Objectif final** : un **abri validé** — une pièce close d'au moins 24 cases, aérée, éclairée par 2 sources de lumière minimum, et meublée d'un lit, d'un coffre et d'un baril à eau. Une liste d'objectifs te guide pas à pas.
+
+## ⌨️ Contrôles
+
+| Touche | Action |
+|---|---|
+| ZQSD / WASD / Flèches | Se déplacer |
+| Espace | Sauter |
+| Clic gauche maintenu | Creuser / poser l'objet sélectionné / manger |
+| Clic droit ou `E` | Interagir (porte, lit, feu, baril, coffre, boire) |
+| `F` | Manger la sélection |
+| `1-8` / molette | Choisir un objet |
+| `Tab` | Inventaire |
+| `C` | Fabrication |
+| `H` | Aide |
+| `Maj` | Courir |
+| `Échap` | Pause (sauvegarde automatique) |
+
+## 💾 Sauvegarde
+
+Sauvegarde automatique toutes les 30 s et à chaque pause, dans le `localStorage` du navigateur (monde compressé en RLE).
+
+## 🧪 Tests
+
+```bash
+npm test
+```
+
+Couvre la génération du monde, la ventilation, la simulation d'eau, les éboulements, les portes et la sérialisation.
+
+## 🗂️ Structure
+
+```
+index.html          Page du jeu
+style.css           Interface
+js/
+  constants.js      Tuiles, objets, recettes, équilibrage
+  world.js          Monde : génération, eau, ventilation, éboulements, sauvegarde
+  player.js         Physique du joueur (marche, saut, nage, échelles, chutes)
+  game.js           Boucle de jeu, besoins, actions, quêtes, victoire
+  render.js         Rendu canvas : ciel, tuiles, éclairage, météo, minimap
+  ui.js             Hotbar, panneaux, menus, notifications
+  audio.js          Sons synthétisés (WebAudio, zéro fichier)
+  main.js           Bootstrap et entrées clavier/souris
+tests/              Tests node:test de la logique du monde
+```

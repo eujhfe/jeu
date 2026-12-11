@@ -1,0 +1,10 @@
+{
+  "name": "abri-souterrain",
+  "version": "1.0.0",
+  "description": "Jeu de survie : creuse ton jardin et construis un abri souterrain",
+  "type": "module",
+  "scripts": {
+    "test": "node --test tests/world.test.mjs",
+    "start": "python3 -m http.server 8080"
+  }
+}

@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Mon Abri Souterrain</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div id="app">
+    <canvas id="game"></canvas>
+
+    <div id="hud" class="hidden">
+      <div id="stats">
+        <div class="stat"><span class="label">❤️ Vie</span><div class="bar"><div id="bar-hp" class="fill"></div></div></div>
+        <div class="stat"><span class="label">🍗 Faim</span><div class="bar"><div id="bar-hunger" class="fill"></div></div></div>
+        <div class="stat"><span class="label">💧 Soif</span><div class="bar"><div id="bar-thirst" class="fill"></div></div></div>
+        <div class="stat"><span class="label">⚡ Énergie</span><div class="bar"><div id="bar-energy" class="fill"></div></div></div>
+        <div class="stat"><span class="label">🫁 Oxygène</span><div class="bar"><div id="bar-oxygen" class="fill"></div></div></div>
+      </div>
+      <div id="clock">Jour 1 — 06:00</div>
+      <canvas id="minimap" width="210" height="135"></canvas>
+      <div id="quests">
+        <h3>Objectifs</h3>
+        <ul id="quest-list"></ul>
+      </div>
+      <div id="toasts"></div>
+      <div id="hotbar"></div>
+      <div id="hint">Clic gauche : creuser / poser — Clic droit ou E : interagir — C : fabrication — Tab : inventaire — H : aide</div>
+    </div>
+
+    <div id="panel-craft" class="panel hidden">
+      <div class="panel-head">
+        <h2>Fabrication</h2>
+        <div class="tabs">
+          <button class="tab" data-tab="craft">🛠️ Atelier</button>
+          <button class="tab" data-tab="campfire">🔥 Feu de camp</button>
+        </div>
+        <button class="close" id="btn-craft-close">✕</button>
+      </div>
+      <div id="craft-list"></div>
+    </div>
+
+    <div id="panel-inventory" class="panel hidden">
+      <div class="panel-head">
+        <h2>Inventaire</h2>
+        <button class="close" id="btn-inv-close">✕</button>
+      </div>
+      <div id="inv-grid"></div>
+    </div>
+
+    <div id="panel-help" class="panel hidden">
+      <div class="panel-head">
+        <h2>Aide</h2>
+        <button class="close" id="btn-help-close">✕</button>
+      </div>
+      <div class="help-body">
+        <h3>🎮 Contrôles</h3>
+        <ul>
+          <li><b>ZQSD / WASD / Flèches</b> : se déplacer — <b>Espace</b> : sauter</li>
+          <li><b>Souris</b> : viser — <b>Clic gauche</b> : creuser ou poser l'objet sélectionné</li>
+          <li><b>Clic droit</b> ou <b>E</b> : interagir (porte, lit, feu de camp, baril, coffre, boire)</li>
+          <li><b>F</b> : manger la nourriture sélectionnée</li>
+          <li><b>1-8 / molette</b> : choisir un objet — <b>Tab</b> : inventaire — <b>C</b> : fabrication</li>
+          <li><b>Maj</b> : courir — <b>Échap</b> : pause</li>
+        </ul>
+        <h3>⛏️ Objectif</h3>
+        <p>Creuse sous ton jardin et construis un <b>abri validé</b> : une pièce close d'au moins 24 cases, <b>aérée</b> (un puits couvert d'une <b>aération</b> ou une échelle vers la surface), éclairée par au moins 2 sources de lumière, et équipée d'un <b>lit</b>, d'un <b>coffre</b> et d'un <b>baril à eau</b>. Reste dedans pour valider !</p>
+        <h3>🌧️ À savoir</h3>
+        <ul>
+          <li>La <b>pluie remplit tout ce qui est ouvert</b> : couvre tes puits avec des <b>aérations</b>.</li>
+          <li>Sous terre sans aération, l'<b>oxygène</b> baisse : garde un conduit d'air vers la surface.</li>
+          <li>La <b>terre suspendue</b> peut s'effondrer : place des <b>poutres</b> et ne creuse pas n'importe comment.</li>
+          <li>Les <b>champignons</b> poussent dans les grottes sombres. Fais-les cuire au <b>feu de camp</b>.</li>
+          <li>Le <b>baril</b> se remplit sous la pluie s'il est à l'air libre. L'eau des flaques rend parfois malade.</li>
+          <li>Dors la nuit au <b>lit</b> pour récupérer ton énergie.</li>
+        </ul>
+      </div>
+    </div>
+
+    <div id="overlay-menu" class="overlay">
+      <div class="menu-box">
+        <h1>MON ABRI<br>SOUTERRAIN</h1>
+        <p class="subtitle">Creuse ton jardin. Survis. Construis l'abri parfait.</p>
+        <button id="btn-new" class="big">🏠 Nouvelle partie</button>
+        <button id="btn-continue" class="big">💾 Continuer</button>
+        <button id="btn-menu-help" class="big secondary">❓ Aide</button>
+      </div>
+    </div>
+
+    <div id="overlay-pause" class="overlay hidden">
+      <div class="menu-box">
+        <h1>PAUSE</h1>
+        <button id="btn-resume" class="big">▶️ Reprendre</button>
+        <button id="btn-save" class="big secondary">💾 Sauvegarder</button>
+        <button id="btn-pause-help" class="big secondary">❓ Aide</button>
+        <button id="btn-pause-new" class="big secondary">🔄 Nouvelle partie</button>
+      </div>
+    </div>
+
+    <div id="overlay-death" class="overlay hidden">
+      <div class="menu-box">
+        <h1>TU T'ÉVANOUIS...</h1>
+        <p class="subtitle">Le jardin te réveille. Réessaie !</p>
+        <button id="btn-respawn" class="big">🌅 Se relever</button>
+      </div>
+    </div>
+
+    <div id="overlay-win" class="overlay hidden">
+      <div class="menu-box">
+        <h1>🏆 ABRI VALIDÉ !</h1>
+        <p class="subtitle">Ton abri est clos, aéré, éclairé et meublé. Tu peux survivre à tout !</p>
+        <p class="winstats">Jours survécus : <b id="win-days">1</b> — Blocs creusés : <b id="win-dug">0</b> — Temps de jeu : <b id="win-time">0 min</b></p>
+        <button id="btn-win-continue" class="big">▶️ Continuer à jouer</button>
+        <button id="btn-win-new" class="big secondary">🔄 Nouvelle partie</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>
