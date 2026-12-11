@@ -1,3 +1,5 @@
+export const GAME_VERSION = '1.3';
+
 export const TILE = 32;
 export const WORLD_W = 140;
 export const WORLD_H = 90;

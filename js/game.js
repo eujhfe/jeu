@@ -1,5 +1,5 @@
 import {
-  T, TILE, SOLID, HARDNESS, DROPS, ITEMS, RECIPES, DAY_LENGTH, CYCLE, SURFACE, WORLD_W,
+  T, TILE, SOLID, HARDNESS, DROPS, ITEMS, RECIPES, DAY_LENGTH, CYCLE, SURFACE, WORLD_W, GAME_VERSION,
 } from './constants.js';
 import { World, mulberry32, ENC_PASS } from './world.js';
 import { Player } from './player.js';
@@ -79,7 +79,7 @@ export class Game {
     this.paused = false;
     if (this.ui) {
       this.ui.showOverlay(null);
-      this.ui.toast('Creuse ton abri ! Récolte du bois et de la pierre pour commencer.', 'info');
+      this.ui.toast(`Creuse ton abri ! Récolte du bois et de la pierre pour commencer. (v${GAME_VERSION})`, 'info');
     }
   }
 
@@ -571,7 +571,7 @@ export class Game {
       for (const [i, units] of world.barrelWater) {
         const x = i % world.w, y = (i / world.w) | 0;
         if (world.skyOpen(x, y)) {
-          world.barrelWater.set(i, Math.min(5, units + 0.06 * w.intensity * dt));
+          world.barrelWater.set(i, Math.min(5, units + 0.15 * w.intensity * dt));
         }
       }
       if (w.state === 'storm' && this.timers.thunder <= 0) {
@@ -620,7 +620,7 @@ export class Game {
     let woodCount = 0;
     for (const t of world.tiles) if (t === T.WOOD) woodCount++;
     let grew = false;
-    for (let k = 0; k < 6; k++) {
+    for (let k = 0; k < 8; k++) {
       const x = 2 + ((this.rng() * (world.w - 4)) | 0);
       const surf = world.heights[x];
       if (world.get(x, surf) !== T.GRASS) continue;

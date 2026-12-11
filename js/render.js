@@ -594,26 +594,26 @@ export class Renderer {
 
     d.globalCompositeOperation = 'destination-out';
     const punch = (wx, wy, r, strength) => {
-      const cx = wx - camX, cy = wy - camY;
-      if (cx < -r * TILE || cy < -r * TILE || cx > W / z + r * TILE || cy > H / z + r * TILE) return;
+      if (wx < camX - r * TILE || wx > camX + W / z + r * TILE) return;
+      if (wy < camY - r * TILE || wy > camY + H / z + r * TILE) return;
       const rad = r * TILE;
-      const grad = d.createRadialGradient(cx, cy, rad * 0.15, cx, cy, rad);
+      const grad = d.createRadialGradient(wx, wy, rad * 0.15, wx, wy, rad);
       grad.addColorStop(0, `rgba(0,0,0,${strength})`);
       grad.addColorStop(1, 'rgba(0,0,0,0)');
       d.fillStyle = grad;
-      d.fillRect(cx - rad, cy - rad, rad * 2, rad * 2);
+      d.fillRect(wx - rad, wy - rad, rad * 2, rad * 2);
     };
 
     for (const i of world.lightSources) {
       const lx = i % world.w, ly = (i / world.w) | 0;
       const t = world.tiles[i];
-      let r = 5.4, s = 0.95;
-      if (t === T.CAMPFIRE) { r = 6.6; s = 0.95; }
-      else if (t === T.LANTERN) { r = 8; s = 0.98; }
+      let r = 6, s = 0.95;
+      if (t === T.CAMPFIRE) { r = 7.2; s = 0.95; }
+      else if (t === T.LANTERN) { r = 9; s = 0.98; }
       if (t === T.TORCH || t === T.CAMPFIRE) r += Math.sin(game.time * 8 + i) * 0.25;
       punch(lx * TILE + TILE / 2, ly * TILE + TILE / 2, r, s);
     }
-    punch(game.player.cx(), game.player.cy(), 2.6, 0.5);
+    punch(game.player.cx(), game.player.cy(), 3, 0.5);
     d.globalCompositeOperation = 'source-over';
   }
 
