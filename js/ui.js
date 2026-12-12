@@ -32,6 +32,7 @@ export class UI {
     $('btn-help-close').addEventListener('click', () => this.closePanels());
     $('btn-craft-close').addEventListener('click', () => this.closePanels());
     $('btn-inv-close').addEventListener('click', () => this.closePanels());
+    $('btn-chest-close').addEventListener('click', () => this.closePanels());
 
     document.querySelectorAll('#panel-craft .tab').forEach((b) => {
       b.addEventListener('click', () => {
@@ -46,6 +47,14 @@ export class UI {
     $('inv-grid').addEventListener('click', (e) => {
       const el = e.target.closest('[data-item]');
       if (el) game.moveToFront(el.dataset.item);
+    });
+    $('chest-grid').addEventListener('click', (e) => {
+      const el = e.target.closest('[data-item]');
+      if (el && this.chestIdx !== undefined) game.chestWithdraw(this.chestIdx, el.dataset.item);
+    });
+    $('chest-inv').addEventListener('click', (e) => {
+      const el = e.target.closest('[data-item]');
+      if (el && this.chestIdx !== undefined) game.chestDeposit(this.chestIdx, el.dataset.item);
     });
 
     $('btn-continue').disabled = !game.hasSave();
@@ -93,12 +102,20 @@ export class UI {
     this.renderCraft();
   }
 
+  openChest(idx) {
+    this.closePanels();
+    this.chestIdx = idx;
+    $('panel-chest').classList.remove('hidden');
+    this.renderChest();
+  }
+
   closePanels() {
-    ['panel-craft', 'panel-inventory', 'panel-help'].forEach((id) => $(id).classList.add('hidden'));
+    ['panel-craft', 'panel-inventory', 'panel-help', 'panel-chest'].forEach((id) => $(id).classList.add('hidden'));
+    this.chestIdx = undefined;
   }
 
   anyPanelOpen() {
-    return ['panel-craft', 'panel-inventory', 'panel-help'].some((id) => !$(id).classList.contains('hidden'));
+    return ['panel-craft', 'panel-inventory', 'panel-help', 'panel-chest'].some((id) => !$(id).classList.contains('hidden'));
   }
 
   escape() {
@@ -160,6 +177,43 @@ export class UI {
       el.innerHTML = `<span class="chip" style="background:${it.color}"></span><span class="rname">${it.name}</span><span class="count">${n}</span>`;
       grid.appendChild(el);
     }
+  }
+
+  renderChest() {
+    const g = this.game;
+    if (this.chestIdx === undefined) return;
+    const grid = $('chest-grid');
+    const inv = $('chest-inv');
+    grid.innerHTML = '';
+    inv.innerHTML = '';
+    const store = g.chestStores.get(this.chestIdx);
+    if (!store || !store.size) {
+      grid.innerHTML = '<p class="empty">Coffre vide.</p>';
+    } else {
+      for (const [item, n] of store) {
+        const it = ITEMS[item];
+        const el = document.createElement('div');
+        el.className = 'inv-item';
+        el.dataset.item = item;
+        el.title = `Retirer 1 ${it.name}`;
+        el.innerHTML = `<span class="chip" style="background:${it.color}"></span><span class="rname">${it.name}</span><span class="count">${n}</span>`;
+        grid.appendChild(el);
+      }
+    }
+    let any = false;
+    for (const item of g.order) {
+      const n = g.inv.get(item) || 0;
+      if (n <= 0) continue;
+      any = true;
+      const it = ITEMS[item];
+      const el = document.createElement('div');
+      el.className = 'inv-item';
+      el.dataset.item = item;
+      el.title = `Déposer 1 ${it.name}`;
+      el.innerHTML = `<span class="chip" style="background:${it.color}"></span><span class="rname">${it.name}</span><span class="count">${n}</span>`;
+      inv.appendChild(el);
+    }
+    if (!any) inv.innerHTML = '<p class="empty">Inventaire vide.</p>';
   }
 
   syncHotbar() {
@@ -241,6 +295,7 @@ export class UI {
       this.syncHotbar();
       if (!$('panel-inventory').classList.contains('hidden')) this.renderInventory();
       if (!$('panel-craft').classList.contains('hidden')) this.renderCraft();
+      if (!$('panel-chest').classList.contains('hidden')) this.renderChest();
     }
     if (g.questsVersion !== this.lastQuestsV) this.updateQuests();
   }

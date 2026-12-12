@@ -28,18 +28,19 @@ node tools/build-single.mjs
 
 ## 🎮 Gameplay
 
-- **Explore** un jardin généré procéduralement : arbres, buissons à baies, puis sous terre de la terre, de la pierre, du charbon, du fer, de l'or et des cristaux, avec des grottes naturelles.
+- **Explore** un grand jardin généré procéduralement (200×110 cases) : arbres, buissons à baies, puis sous terre de la terre, de la pierre, des grottes naturelles, et des minerais : **charbon, cuivre, fer, or, cristal et diamant** (tout au fond).
 - **Gère tes besoins** : faim, soif, énergie, oxygène et vie. Mange, bois, dors la nuit au lit.
 - **Creuse** (clic gauche maintenu) avec des pioches de plus en plus efficaces : bois → pierre → fer.
-- **Construis** : murs en planches ou en pierre, échelles, torches, lanternes, portes, poutres de soutien, coffres, barils à eau, feux de camp, aérations.
-- **Craft** deux établis : l'atelier (touche `C`) et le feu de camp (cuisine, fonte du fer).
+- **Construis** : murs en planches ou en pierre, échelles, torches, lanternes, portes, poutres de soutien, coffres, barils à eau, **chaudières** (condensent l'eau même sous terre), feux de camp, aérations.
+- **Craft** deux établis : l'atelier (touche `C`) et le feu de camp (clic droit dessus : cuisson, fonte du fer et du cuivre, pioche en diamant).
+- **Range** : clic droit sur un **coffre** pour ouvrir le menu de dépôt/retrait de n'importe quel objet.
 - **Survis aux éléments** :
-  - la **pluie** (et les orages) remplit d'eau tout ce qui est ouvert — couvre tes puits avec des **aérations** ;
+  - la **pluie** (et les orages) **remplit les trous et puits ouverts** — couvre-les avec des **aérations** (le feuillage des arbres bloque aussi la pluie) ;
   - sous terre sans ventilation, ton **oxygène** descend : garde un conduit d'air ;
   - la terre suspendue peut s'**effondrer** : place des **poutres** ;
   - les **champignons** poussent dans les grottes sombres — à cuire avant de manger ;
   - les **arbres et buissons repoussent** tout seuls dans le jardin : bois et baies ne s'épuisent jamais ;
-  - le **baril** se remplit sous la pluie s'il est à l'air libre (rien au-dessus de lui). L'eau des flaques rend parfois malade.
+  - le **baril** se remplit sous la pluie s'il est à l'air libre (rien au-dessus de lui) ; la **chaudière** condense l'eau lentement, même sous terre. L'eau des flaques rend parfois malade.
 - **Objectif final** : un **abri validé** — une pièce close d'au moins 24 cases, aérée, éclairée par 2 sources de lumière minimum, et meublée d'un lit, d'un coffre et d'un baril à eau. Une liste d'objectifs te guide pas à pas.
 
 ## ⌨️ Contrôles

@@ -487,6 +487,38 @@ export class Renderer {
         g.fillRect(px + 13, py + 10, 6, 12);
         break;
       }
+      case T.COPPER:
+        this.ore(g, px, py, '#e08050', h1, h2);
+        break;
+      case T.DIAMOND: {
+        g.fillStyle = '#56565e';
+        g.fillRect(px, py, TILE, TILE);
+        g.fillStyle = '#e8f7ff';
+        const dx = px + 16, dy = py + 15;
+        g.beginPath();
+        g.moveTo(dx, dy - 9); g.lineTo(dx + 8, dy - 2); g.lineTo(dx, dy + 9); g.lineTo(dx - 8, dy - 2);
+        g.closePath();
+        g.fill();
+        g.strokeStyle = 'rgba(120,190,255,0.8)';
+        g.lineWidth = 1.5;
+        g.stroke();
+        g.fillStyle = 'rgba(255,255,255,0.85)';
+        g.fillRect(dx - 2, dy - 5, 3, 5);
+        break;
+      }
+      case T.BOILER: {
+        g.fillStyle = '#b06f35';
+        g.fillRect(px + 3, py + 4, TILE - 6, TILE - 8);
+        g.fillStyle = '#d98e4a';
+        g.fillRect(px + 5, py + 6, TILE - 10, TILE - 12);
+        g.fillStyle = '#3a6ea8';
+        g.fillRect(px + 9, py + 10, TILE - 18, 10);
+        g.fillStyle = 'rgba(160,215,255,0.8)';
+        g.fillRect(px + 9, py + 14 + Math.sin(game.time * 2 + tx) * 2, TILE - 18, 6);
+        g.fillStyle = '#7a4a20';
+        g.fillRect(px + 3, py + TILE - 8, TILE - 6, 3);
+        break;
+      }
       case T.MUSHROOM:
         g.fillStyle = '#d8c8b8';
         g.fillRect(px + 14, py + 18, 4, 12);
@@ -680,4 +712,5 @@ const MINI_COLORS = {
   [T.CAMPFIRE]: '#ff8c42', [T.BED]: '#c05a78', [T.CHEST]: '#8a6b3f', [T.BARREL]: '#7a5230',
   [T.VENT]: '#b8c4c0', [T.DOOR]: '#8a5a33', [T.WATER]: '#3070be', [T.RUBBLE]: '#6b6b73',
   [T.BEAM]: '#a97b46', [T.LANTERN]: '#ffe9a8', [T.MUSHROOM]: '#c25b4a',
+  [T.COPPER]: '#e08050', [T.DIAMOND]: '#e8f7ff', [T.BOILER]: '#d98e4a',
 };

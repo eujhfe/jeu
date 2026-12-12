@@ -356,6 +356,36 @@ html, body {
 
 .empty { color: #888; font-size: 13px; padding: 8px; }
 
+.chest-cols {
+  display: flex;
+  gap: 16px;
+}
+
+.chest-col {
+  flex: 1;
+  min-width: 0;
+}
+
+.chest-col h3 {
+  font-size: 13px;
+  color: #ffd257;
+  margin-bottom: 8px;
+}
+
+.transfer-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  max-height: 300px;
+  overflow-y: auto;
+  padding: 2px;
+}
+
+.transfer-grid .inv-item {
+  font-size: 12px;
+  padding: 5px 8px;
+}
+
 .help-body { font-size: 13.5px; line-height: 1.65; }
 .help-body h3 { color: #ffd257; margin: 12px 0 4px; font-size: 14px; }
 .help-body ul { padding-left: 20px; }
@@ -458,7 +488,7 @@ button.big:disabled {
         <h2>Fabrication</h2>
         <div class="tabs">
           <button class="tab" data-tab="craft">🛠️ Atelier</button>
-          <button class="tab" data-tab="campfire">🔥 Feu de camp</button>
+          <button class="tab" data-tab="campfire">🔥 Cuisson &amp; fonte</button>
         </div>
         <button class="close" id="btn-craft-close">✕</button>
       </div>
@@ -471,6 +501,23 @@ button.big:disabled {
         <button class="close" id="btn-inv-close">✕</button>
       </div>
       <div id="inv-grid"></div>
+    </div>
+
+    <div id="panel-chest" class="panel hidden">
+      <div class="panel-head">
+        <h2>📦 Coffre</h2>
+        <button class="close" id="btn-chest-close">✕</button>
+      </div>
+      <div class="chest-cols">
+        <div class="chest-col">
+          <h3>Coffre — cliquer pour retirer</h3>
+          <div id="chest-grid" class="transfer-grid"></div>
+        </div>
+        <div class="chest-col">
+          <h3>Inventaire — cliquer pour déposer</h3>
+          <div id="chest-inv" class="transfer-grid"></div>
+        </div>
+      </div>
     </div>
 
     <div id="panel-help" class="panel hidden">
@@ -497,7 +544,10 @@ button.big:disabled {
           <li>La <b>terre suspendue</b> peut s'effondrer : place des <b>poutres</b> et ne creuse pas n'importe comment.</li>
           <li>Les <b>champignons</b> poussent dans les grottes sombres. Fais-les cuire au <b>feu de camp</b>.</li>
           <li>Les <b>arbres et buissons repoussent</b> tout seuls dans le jardin : bois et baies illimités.</li>
-          <li>Le <b>baril</b> se remplit sous la pluie s'il est à l'air libre (rien au-dessus de lui). L'eau des flaques rend parfois malade.</li>
+          <li>Le <b>baril</b> se remplit sous la pluie s'il est à l'air libre (rien au-dessus de lui) ; la <b>chaudière</b> (cuivre) condense l'eau même sous terre. L'eau des flaques rend parfois malade.</li>
+          <li>La <b>pluie remplit les trous et les puits ouverts</b> : couvre-les avec des <b>aérations</b> (le feuillage des arbres bloque aussi la pluie).</li>
+          <li><b>Coffre</b> : clic droit pour ouvrir le menu de rangement (déposer / retirer ce que tu veux). <b>Feu de camp</b> : clic droit pour cuire et fondre.</li>
+          <li>Sous terre, mine le <b>cuivre</b> puis le <b>diamant</b> tout au fond pour la pioche ultime.</li>
           <li>Dors la nuit au <b>lit</b> pour récupérer ton énergie.</li>
         </ul>
       </div>
@@ -545,12 +595,13 @@ button.big:disabled {
 
   <script type="module">
 // ===== constants.js =====
-const GAME_VERSION = '1.3';
+const GAME_VERSION = '1.4';
 
 const TILE = 32;
-const WORLD_W = 140;
-const WORLD_H = 90;
+const WORLD_W = 200;
+const WORLD_H = 110;
 const SURFACE = 16;
+const DEEP_Y = 72;
 const DAY_LENGTH = 200;
 const NIGHT_LENGTH = 100;
 const CYCLE = DAY_LENGTH + NIGHT_LENGTH;
@@ -562,11 +613,12 @@ const T = {
   PLANK: 13, BRICK: 14, LADDER: 15, TORCH: 16, CAMPFIRE: 17,
   BED: 18, CHEST: 19, BARREL: 20, VENT: 21, DOOR: 22,
   WATER: 23, RUBBLE: 24, BEAM: 25, LANTERN: 26, MUSHROOM: 27,
+  COPPER: 28, DIAMOND: 29, BOILER: 30,
 };
 
 const SOLID = new Set([
   T.GRASS, T.DIRT, T.STONE, T.DEEP, T.BEDROCK, T.COAL, T.IRON, T.GOLD, T.CRYSTAL,
-  T.WOOD, T.PLANK, T.BRICK, T.DOOR,
+  T.WOOD, T.PLANK, T.BRICK, T.DOOR, T.COPPER, T.DIAMOND,
 ]);
 
 const HARDNESS = {
@@ -576,7 +628,7 @@ const HARDNESS = {
   [T.PLANK]: 1.0, [T.BRICK]: 2.0, [T.LADDER]: 0.3, [T.TORCH]: 0.1,
   [T.CAMPFIRE]: 0.4, [T.BED]: 0.4, [T.CHEST]: 0.5, [T.BARREL]: 0.5,
   [T.VENT]: 0.5, [T.DOOR]: 0.6, [T.RUBBLE]: 0.4, [T.BEAM]: 0.6,
-  [T.LANTERN]: 0.4,
+  [T.LANTERN]: 0.4, [T.COPPER]: 2.8, [T.DIAMOND]: 4.5, [T.BOILER]: 0.6,
 };
 
 const DROPS = {
@@ -588,6 +640,7 @@ const DROPS = {
   [T.CHEST]: ['chest', 1], [T.BARREL]: ['barrel', 1], [T.VENT]: ['vent', 1],
   [T.DOOR]: ['door', 1], [T.RUBBLE]: ['dirt', 1], [T.BEAM]: ['beam', 1],
   [T.LANTERN]: ['lantern', 1], [T.MUSHROOM]: ['mushroom', 1],
+  [T.COPPER]: ['copper_ore', 1], [T.DIAMOND]: ['diamond', 1], [T.BOILER]: ['boiler', 1],
 };
 
 const TILE_NAME = {
@@ -600,7 +653,8 @@ const TILE_NAME = {
   [T.BED]: 'Lit', [T.CHEST]: 'Coffre', [T.BARREL]: 'Baril à eau',
   [T.VENT]: 'Aération', [T.DOOR]: 'Porte', [T.WATER]: 'Eau',
   [T.RUBBLE]: 'Gravats', [T.BEAM]: 'Poutre', [T.LANTERN]: 'Lanterne',
-  [T.MUSHROOM]: 'Champignon',
+  [T.MUSHROOM]: 'Champignon', [T.COPPER]: 'Minerai de cuivre',
+  [T.DIAMOND]: 'Diamant', [T.BOILER]: 'Chaudière à eau',
 };
 
 const ITEMS = {
@@ -612,6 +666,11 @@ const ITEMS = {
   iron_ore: { name: 'Minerai de fer', color: '#c98d5f', desc: 'À fondre au feu de camp.' },
   gold: { name: 'Or', color: '#e8c14a', desc: 'Brillant, mais surtout joli.' },
   crystal: { name: 'Cristal', color: '#7fe3ff', desc: 'Trouvé tout au fond. Sert aux lanternes.' },
+  copper_ore: { name: 'Minerai de cuivre', color: '#c96f3f', desc: 'À fondre au feu de camp.' },
+  copper: { name: 'Lingot de cuivre', color: '#e08050', desc: 'Fonte : 2 minerais + 1 charbon au feu de camp.' },
+  diamond: { name: 'Diamant', color: '#e8f7ff', desc: 'Le trésor des profondeurs. Sert à la pioche ultime.' },
+  boiler: { name: 'Chaudière à eau', tile: T.BOILER, color: '#d98e4a', desc: 'Condense l\'air en eau, même sous terre. Clic droit pour boire.' },
+  baked_apple: { name: 'Pomme cuite', food: { hunger: 32, thirst: 5 }, color: '#e8a04d' },
   iron: { name: 'Lingot de fer', color: '#d8d8de', desc: 'Fonte : 2 minerais + 1 charbon au feu de camp.' },
   apple: { name: 'Pomme', food: { hunger: 20, thirst: 5 }, color: '#d94f3d' },
   berry: { name: 'Baies', food: { hunger: 10, thirst: 8 }, color: '#b83a6e' },
@@ -632,11 +691,13 @@ const ITEMS = {
   pickaxe_wood: { name: 'Pioche en bois', tool: { power: 1.6 }, color: '#a08256' },
   pickaxe_stone: { name: 'Pioche en pierre', tool: { power: 2.6 }, color: '#b0b0b8' },
   pickaxe_iron: { name: 'Pioche en fer', tool: { power: 4.2 }, color: '#d8d8de' },
+  pickaxe_diamond: { name: 'Pioche en diamant', tool: { power: 6.5 }, color: '#e8f7ff' },
 };
 
 const RECIPES = [
   { out: 'pickaxe_wood', n: 1, cost: { wood: 3, fiber: 2 } },
   { out: 'torch', n: 2, cost: { wood: 1, coal: 1 } },
+  { out: 'campfire', n: 1, cost: { wood: 5, stone: 3 } },
   { out: 'ladder', n: 3, cost: { wood: 2 } },
   { out: 'plank', n: 2, cost: { wood: 2 } },
   { out: 'brick', n: 2, cost: { stone: 3 } },
@@ -648,9 +709,13 @@ const RECIPES = [
   { out: 'barrel', n: 1, cost: { wood: 6, fiber: 2 } },
   { out: 'pickaxe_stone', n: 1, cost: { wood: 2, stone: 4, fiber: 1 } },
   { out: 'lantern', n: 1, cost: { iron: 2, crystal: 1 } },
+  { out: 'boiler', n: 1, cost: { copper: 3, iron: 1, wood: 2 }, station: 'campfire' },
+  { out: 'copper', n: 1, cost: { copper_ore: 2, coal: 1 }, station: 'campfire' },
   { out: 'iron', n: 1, cost: { iron_ore: 2, coal: 1 }, station: 'campfire' },
   { out: 'pickaxe_iron', n: 1, cost: { wood: 2, iron: 3, coal: 2 }, station: 'campfire' },
+  { out: 'pickaxe_diamond', n: 1, cost: { wood: 2, diamond: 3, iron: 2 }, station: 'campfire' },
   { out: 'cooked_mushroom', n: 1, cost: { mushroom: 1 }, station: 'campfire' },
+  { out: 'baked_apple', n: 1, cost: { apple: 1 }, station: 'campfire' },
 ];
 
 // ===== world.js =====
@@ -675,7 +740,7 @@ const ENC_PASS = new Set([
 
 const RAIN_BLOCK = new Set([T.LEAVES, T.VENT, T.WATER, T.DOOR]);
 
-const NATURAL = new Set([T.GRASS, T.DIRT, T.STONE, T.DEEP, T.COAL, T.IRON, T.GOLD, T.CRYSTAL]);
+const NATURAL = new Set([T.GRASS, T.DIRT, T.STONE, T.DEEP, T.COAL, T.IRON, T.GOLD, T.CRYSTAL, T.COPPER, T.DIAMOND]);
 
 function rle(arr) {
   const out = [];
@@ -711,6 +776,7 @@ class World {
     this.lightSources = new Set();
     this.waterActive = new Set();
     this.barrelWater = new Map();
+    this.boilerWater = new Map();
     this.heights = new Int16Array(w);
   }
 
@@ -739,6 +805,8 @@ class World {
     if (id === T.TORCH || id === T.CAMPFIRE || id === T.LANTERN) this.lightSources.add(i);
     if (id === T.BARREL) this.barrelWater.set(i, 0);
     else if (old === T.BARREL) this.barrelWater.delete(i);
+    if (id === T.BOILER) this.boilerWater.set(i, 0);
+    else if (old === T.BOILER) this.boilerWater.delete(i);
     this.computeCol(x);
     this.ventDirty = true;
   }
@@ -846,7 +914,7 @@ class World {
 
   collapseCandidates(rng) {
     const out = [];
-    for (let k = 0; k < 400; k++) {
+    for (let k = 0; k < 600; k++) {
       const x = (rng() * this.w) | 0;
       const y = SURFACE + 1 + ((rng() * (this.h - SURFACE - 2)) | 0);
       const t = this.tiles[this.idx(x, y)];
@@ -871,6 +939,7 @@ class World {
     this.lightSources.clear();
     this.waterActive.clear();
     this.barrelWater.clear();
+    this.boilerWater.clear();
 
     let hh = SURFACE;
     for (let x = 0; x < w; x++) {
@@ -888,7 +957,7 @@ class World {
         if (y === surf) t = T.GRASS;
         else if (y < surf + dirtDepth) t = T.DIRT;
         else if (y >= h - 2) t = T.BEDROCK;
-        else if (y > 58) t = T.DEEP;
+        else if (y > DEEP_Y) t = T.DEEP;
         else t = T.STONE;
         this.tiles[y * w + x] = t;
       }
@@ -908,14 +977,16 @@ class World {
         }
       }
     };
-    vein(T.COAL, 90, 26, 70, 6);
-    vein(T.IRON, 55, 36, 78, 5);
-    vein(T.GOLD, 22, 58, 80, 4);
-    vein(T.CRYSTAL, 10, 66, 82, 3);
+    vein(T.COAL, 130, 26, 85, 6);
+    vein(T.COPPER, 70, 30, 68, 5);
+    vein(T.IRON, 80, 40, 98, 5);
+    vein(T.GOLD, 30, 62, 102, 4);
+    vein(T.CRYSTAL, 16, 72, 106, 3);
+    vein(T.DIAMOND, 14, 88, 106, 3);
 
-    for (let c = 0; c < 10; c++) {
+    for (let c = 0; c < 16; c++) {
       let x = 8 + ((rng() * (w - 16)) | 0);
-      let y = 30 + ((rng() * (h - 40)) | 0);
+      let y = 30 + ((rng() * (h - 60)) | 0);
       const steps = 30 + ((rng() * 50) | 0);
       for (let s = 0; s < steps; s++) {
         const r = 1 + ((rng() * 2) | 0);
@@ -986,6 +1057,7 @@ class World {
       visited: rle(this.visited),
       doors: [...this.doorsOpen],
       barrels: [...this.barrelWater.entries()],
+      boilers: [...this.boilerWater.entries()],
     };
   }
 
@@ -995,12 +1067,14 @@ class World {
     unrle(d.visited, wd.visited);
     wd.doorsOpen = new Set(d.doors);
     wd.barrelWater = new Map(d.barrels);
+    wd.boilerWater = new Map(d.boilers || []);
     wd.computeAllCols();
     wd.ventDirty = true;
     for (let i = 0; i < wd.tiles.length; i++) {
       const t = wd.tiles[i];
       if (t === T.WATER) wd.waterActive.add(i);
       if (t === T.TORCH || t === T.CAMPFIRE || t === T.LANTERN) wd.lightSources.add(i);
+      if (t === T.BOILER && !wd.boilerWater.has(i)) wd.boilerWater.set(i, 0);
     }
     return wd;
   }
@@ -1710,6 +1784,38 @@ class Renderer {
         g.fillRect(px + 13, py + 10, 6, 12);
         break;
       }
+      case T.COPPER:
+        this.ore(g, px, py, '#e08050', h1, h2);
+        break;
+      case T.DIAMOND: {
+        g.fillStyle = '#56565e';
+        g.fillRect(px, py, TILE, TILE);
+        g.fillStyle = '#e8f7ff';
+        const dx = px + 16, dy = py + 15;
+        g.beginPath();
+        g.moveTo(dx, dy - 9); g.lineTo(dx + 8, dy - 2); g.lineTo(dx, dy + 9); g.lineTo(dx - 8, dy - 2);
+        g.closePath();
+        g.fill();
+        g.strokeStyle = 'rgba(120,190,255,0.8)';
+        g.lineWidth = 1.5;
+        g.stroke();
+        g.fillStyle = 'rgba(255,255,255,0.85)';
+        g.fillRect(dx - 2, dy - 5, 3, 5);
+        break;
+      }
+      case T.BOILER: {
+        g.fillStyle = '#b06f35';
+        g.fillRect(px + 3, py + 4, TILE - 6, TILE - 8);
+        g.fillStyle = '#d98e4a';
+        g.fillRect(px + 5, py + 6, TILE - 10, TILE - 12);
+        g.fillStyle = '#3a6ea8';
+        g.fillRect(px + 9, py + 10, TILE - 18, 10);
+        g.fillStyle = 'rgba(160,215,255,0.8)';
+        g.fillRect(px + 9, py + 14 + Math.sin(game.time * 2 + tx) * 2, TILE - 18, 6);
+        g.fillStyle = '#7a4a20';
+        g.fillRect(px + 3, py + TILE - 8, TILE - 6, 3);
+        break;
+      }
       case T.MUSHROOM:
         g.fillStyle = '#d8c8b8';
         g.fillRect(px + 14, py + 18, 4, 12);
@@ -1903,6 +2009,7 @@ const MINI_COLORS = {
   [T.CAMPFIRE]: '#ff8c42', [T.BED]: '#c05a78', [T.CHEST]: '#8a6b3f', [T.BARREL]: '#7a5230',
   [T.VENT]: '#b8c4c0', [T.DOOR]: '#8a5a33', [T.WATER]: '#3070be', [T.RUBBLE]: '#6b6b73',
   [T.BEAM]: '#a97b46', [T.LANTERN]: '#ffe9a8', [T.MUSHROOM]: '#c25b4a',
+  [T.COPPER]: '#e08050', [T.DIAMOND]: '#e8f7ff', [T.BOILER]: '#d98e4a',
 };
 
 // ===== ui.js =====
@@ -1938,6 +2045,7 @@ class UI {
     $('btn-help-close').addEventListener('click', () => this.closePanels());
     $('btn-craft-close').addEventListener('click', () => this.closePanels());
     $('btn-inv-close').addEventListener('click', () => this.closePanels());
+    $('btn-chest-close').addEventListener('click', () => this.closePanels());
 
     document.querySelectorAll('#panel-craft .tab').forEach((b) => {
       b.addEventListener('click', () => {
@@ -1952,6 +2060,14 @@ class UI {
     $('inv-grid').addEventListener('click', (e) => {
       const el = e.target.closest('[data-item]');
       if (el) game.moveToFront(el.dataset.item);
+    });
+    $('chest-grid').addEventListener('click', (e) => {
+      const el = e.target.closest('[data-item]');
+      if (el && this.chestIdx !== undefined) game.chestWithdraw(this.chestIdx, el.dataset.item);
+    });
+    $('chest-inv').addEventListener('click', (e) => {
+      const el = e.target.closest('[data-item]');
+      if (el && this.chestIdx !== undefined) game.chestDeposit(this.chestIdx, el.dataset.item);
     });
 
     $('btn-continue').disabled = !game.hasSave();
@@ -1999,12 +2115,20 @@ class UI {
     this.renderCraft();
   }
 
+  openChest(idx) {
+    this.closePanels();
+    this.chestIdx = idx;
+    $('panel-chest').classList.remove('hidden');
+    this.renderChest();
+  }
+
   closePanels() {
-    ['panel-craft', 'panel-inventory', 'panel-help'].forEach((id) => $(id).classList.add('hidden'));
+    ['panel-craft', 'panel-inventory', 'panel-help', 'panel-chest'].forEach((id) => $(id).classList.add('hidden'));
+    this.chestIdx = undefined;
   }
 
   anyPanelOpen() {
-    return ['panel-craft', 'panel-inventory', 'panel-help'].some((id) => !$(id).classList.contains('hidden'));
+    return ['panel-craft', 'panel-inventory', 'panel-help', 'panel-chest'].some((id) => !$(id).classList.contains('hidden'));
   }
 
   escape() {
@@ -2066,6 +2190,43 @@ class UI {
       el.innerHTML = `<span class="chip" style="background:${it.color}"></span><span class="rname">${it.name}</span><span class="count">${n}</span>`;
       grid.appendChild(el);
     }
+  }
+
+  renderChest() {
+    const g = this.game;
+    if (this.chestIdx === undefined) return;
+    const grid = $('chest-grid');
+    const inv = $('chest-inv');
+    grid.innerHTML = '';
+    inv.innerHTML = '';
+    const store = g.chestStores.get(this.chestIdx);
+    if (!store || !store.size) {
+      grid.innerHTML = '<p class="empty">Coffre vide.</p>';
+    } else {
+      for (const [item, n] of store) {
+        const it = ITEMS[item];
+        const el = document.createElement('div');
+        el.className = 'inv-item';
+        el.dataset.item = item;
+        el.title = `Retirer 1 ${it.name}`;
+        el.innerHTML = `<span class="chip" style="background:${it.color}"></span><span class="rname">${it.name}</span><span class="count">${n}</span>`;
+        grid.appendChild(el);
+      }
+    }
+    let any = false;
+    for (const item of g.order) {
+      const n = g.inv.get(item) || 0;
+      if (n <= 0) continue;
+      any = true;
+      const it = ITEMS[item];
+      const el = document.createElement('div');
+      el.className = 'inv-item';
+      el.dataset.item = item;
+      el.title = `Déposer 1 ${it.name}`;
+      el.innerHTML = `<span class="chip" style="background:${it.color}"></span><span class="rname">${it.name}</span><span class="count">${n}</span>`;
+      inv.appendChild(el);
+    }
+    if (!any) inv.innerHTML = '<p class="empty">Inventaire vide.</p>';
   }
 
   syncHotbar() {
@@ -2147,6 +2308,7 @@ class UI {
       this.syncHotbar();
       if (!$('panel-inventory').classList.contains('hidden')) this.renderInventory();
       if (!$('panel-craft').classList.contains('hidden')) this.renderCraft();
+      if (!$('panel-chest').classList.contains('hidden')) this.renderChest();
     }
     if (g.questsVersion !== this.lastQuestsV) this.updateQuests();
   }
@@ -2235,7 +2397,7 @@ class Game {
     this.quests = [
       { id: 'dig', label: 'Creuser ta première motte de terre', done: false, test: (g) => g.stats.dug >= 1 },
       { id: 'wood', label: 'Récolter 10 bois (casse les arbres)', done: false, test: (g) => (g.collected.wood || 0) >= 10 },
-      { id: 'tool', label: 'Fabriquer une pioche (touche C)', done: false, test: (g) => g.hasItem('pickaxe_wood') || g.hasItem('pickaxe_stone') || g.hasItem('pickaxe_iron') },
+      { id: 'tool', label: 'Fabriquer une pioche (touche C)', done: false, test: (g) => g.hasItem('pickaxe_wood') || g.hasItem('pickaxe_stone') || g.hasItem('pickaxe_iron') || g.hasItem('pickaxe_diamond') },
       { id: 'stone', label: 'Récolter 10 pierre', done: false, test: (g) => (g.collected.stone || 0) >= 10 },
       { id: 'walls', label: 'Poser 20 blocs de murs', done: false, test: (g) => g.stats.walls >= 20 },
       { id: 'furn', label: 'Installer un lit, un coffre et un baril', done: false, test: (g) => g.placed.bed && g.placed.chest && g.placed.barrel },
@@ -2335,6 +2497,9 @@ class Game {
     if (this.timers.water <= 0) {
       world.simWaterStep(this.rng);
       this.timers.water = 0.22;
+    }
+    for (const [i, units] of world.boilerWater) {
+      world.boilerWater.set(i, Math.min(5, units + 0.022 * dt));
     }
     this.timers.collapse -= dt;
     if (this.timers.collapse <= 0) {
@@ -2451,6 +2616,15 @@ class Game {
     const world = this.world;
     world.set(tx, ty, T.AIR);
     this.stats.dug++;
+    if (t === T.CHEST) {
+      const i = world.idx(tx, ty);
+      const m = this.chestStores.get(i);
+      if (m) {
+        for (const [item, n] of m) this.give(item, n);
+        this.chestStores.delete(i);
+        if (this.ui) this.ui.toast('Le contenu du coffre est récupéré.', 'info');
+      }
+    }
     let drops = [];
     if (t === T.BUSH) {
       drops = [['berry', 2], ['fiber', 1]];
@@ -2528,6 +2702,7 @@ class Game {
     if (this.hasItem('pickaxe_wood')) this.toolPower = 1.6;
     if (this.hasItem('pickaxe_stone')) this.toolPower = 2.6;
     if (this.hasItem('pickaxe_iron')) this.toolPower = 4.2;
+    if (this.hasItem('pickaxe_diamond')) this.toolPower = 6.5;
   }
 
   canPlaceAt(tx, ty, tileId) {
@@ -2596,44 +2771,25 @@ class Game {
       case T.CAMPFIRE:
         if (this.ui) this.ui.openCraft('campfire');
         break;
+      case T.BOILER:
       case T.BARREL: {
-        const units = world.barrelWater.get(i) || 0;
+        const store = t === T.BARREL ? world.barrelWater : world.boilerWater;
+        const units = store.get(i) || 0;
         if (units >= 1) {
-          world.barrelWater.set(i, units - 1);
+          store.set(i, units - 1);
           this.player.thirst = Math.min(100, this.player.thirst + 45);
           this.sfx.play('drink');
-          if (this.ui) this.ui.toast("Tu bois une gourde d'eau de pluie.", 'info');
-        } else {
+          if (this.ui) this.ui.toast(t === T.BARREL ? "Tu bois une gourde d'eau de pluie." : 'Tu bois une gourde d\'eau condensée.', 'info');
+        } else if (t === T.BARREL) {
           this.throttledMsg('barrel', "Le baril est vide : il se remplit sous la pluie, à l'air libre.");
-        }
-        break;
-      }
-      case T.CHEST: {
-        const sel = this.selectedItem();
-        if (sel && ITEMS[sel].food) {
-          this.take(sel, 1);
-          let m = this.chestStores.get(i);
-          if (!m) {
-            m = new Map();
-            this.chestStores.set(i, m);
-          }
-          m.set(sel, (m.get(sel) || 0) + 1);
-          this.sfx.play('place');
-          if (this.ui) this.ui.toast(`${ITEMS[sel].name} rangé dans le coffre.`, 'info');
         } else {
-          const m = this.chestStores.get(i);
-          if (m && m.size > 0) {
-            const [item, count] = [...m.entries()][0];
-            if (count <= 1) m.delete(item);
-            else m.set(item, count - 1);
-            this.give(item, 1);
-            this.sfx.play('pop');
-          } else {
-            this.throttledMsg('chest', 'Coffre vide. Sélectionne de la nourriture pour la ranger.');
-          }
+          this.throttledMsg('boiler', 'La chaudière est vide : elle condense l\'eau lentement, même sous terre.');
         }
         break;
       }
+      case T.CHEST:
+        if (this.ui) this.ui.openChest(i);
+        break;
       case T.WATER:
         this.player.thirst = Math.min(100, this.player.thirst + 30);
         if (Math.random() < 0.25) {
@@ -2650,6 +2806,30 @@ class Game {
       default:
         break;
     }
+  }
+
+  chestDeposit(i, item) {
+    if ((this.inv.get(item) || 0) < 1) return;
+    this.take(item, 1);
+    let m = this.chestStores.get(i);
+    if (!m) {
+      m = new Map();
+      this.chestStores.set(i, m);
+    }
+    m.set(item, (m.get(item) || 0) + 1);
+    this.sfx.play('place');
+    this.invVersion++;
+  }
+
+  chestWithdraw(i, item) {
+    const m = this.chestStores.get(i);
+    const c = m ? (m.get(item) || 0) : 0;
+    if (c < 1) return;
+    if (c <= 1) m.delete(item);
+    else m.set(item, c - 1);
+    this.give(item, 1);
+    this.sfx.play('pop');
+    this.invVersion++;
   }
 
   sleep() {
@@ -2712,9 +2892,13 @@ class Game {
     if (w.intensity > 0) {
       for (let x = 0; x < world.w; x++) {
         const y0 = world.firstBlock[x];
-        if (y0 < world.h && world.tiles[world.idx(x, y0)] === T.AIR && this.rng() < 0.16 * w.intensity) {
-          world.set(x, y0, T.WATER);
-        }
+        if (y0 <= 0 || y0 >= world.h) continue;
+        const blocker = world.tiles[world.idx(x, y0)];
+        if (!(SOLID.has(blocker) || blocker === T.WATER)) continue;
+        if (y0 <= world.heights[x]) continue;
+        const above = y0 - 1;
+        if (world.tiles[world.idx(x, above)] !== T.AIR) continue;
+        if (this.rng() < 0.1 * w.intensity) world.set(x, above, T.WATER);
       }
       for (const [i, units] of world.barrelWater) {
         const x = i % world.w, y = (i / world.w) | 0;
@@ -2772,7 +2956,7 @@ class Game {
       const x = 2 + ((this.rng() * (world.w - 4)) | 0);
       const surf = world.heights[x];
       if (world.get(x, surf) !== T.GRASS) continue;
-      if (this.rng() < 0.5 && woodCount < 280) {
+      if (this.rng() < 0.5 && woodCount < 400) {
         const th = 3 + ((this.rng() * 3) | 0);
         let ok = true;
         for (let ty = surf - th - 2; ty < surf; ty++) {
@@ -2810,7 +2994,7 @@ class Game {
   growMushrooms() {
     const world = this.world;
     world.ensureVent();
-    for (let k = 0; k < 12; k++) {
+    for (let k = 0; k < 16; k++) {
       const x = 2 + ((this.rng() * (world.w - 4)) | 0);
       const y = SURFACE + 6 + ((this.rng() * (world.h - SURFACE - 10)) | 0);
       const i = world.idx(x, y);

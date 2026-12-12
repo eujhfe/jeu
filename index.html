@@ -34,7 +34,7 @@
         <h2>Fabrication</h2>
         <div class="tabs">
           <button class="tab" data-tab="craft">🛠️ Atelier</button>
-          <button class="tab" data-tab="campfire">🔥 Feu de camp</button>
+          <button class="tab" data-tab="campfire">🔥 Cuisson &amp; fonte</button>
         </div>
         <button class="close" id="btn-craft-close">✕</button>
       </div>
@@ -47,6 +47,23 @@
         <button class="close" id="btn-inv-close">✕</button>
       </div>
       <div id="inv-grid"></div>
+    </div>
+
+    <div id="panel-chest" class="panel hidden">
+      <div class="panel-head">
+        <h2>📦 Coffre</h2>
+        <button class="close" id="btn-chest-close">✕</button>
+      </div>
+      <div class="chest-cols">
+        <div class="chest-col">
+          <h3>Coffre — cliquer pour retirer</h3>
+          <div id="chest-grid" class="transfer-grid"></div>
+        </div>
+        <div class="chest-col">
+          <h3>Inventaire — cliquer pour déposer</h3>
+          <div id="chest-inv" class="transfer-grid"></div>
+        </div>
+      </div>
     </div>
 
     <div id="panel-help" class="panel hidden">
@@ -73,7 +90,10 @@
           <li>La <b>terre suspendue</b> peut s'effondrer : place des <b>poutres</b> et ne creuse pas n'importe comment.</li>
           <li>Les <b>champignons</b> poussent dans les grottes sombres. Fais-les cuire au <b>feu de camp</b>.</li>
           <li>Les <b>arbres et buissons repoussent</b> tout seuls dans le jardin : bois et baies illimités.</li>
-          <li>Le <b>baril</b> se remplit sous la pluie s'il est à l'air libre (rien au-dessus de lui). L'eau des flaques rend parfois malade.</li>
+          <li>Le <b>baril</b> se remplit sous la pluie s'il est à l'air libre (rien au-dessus de lui) ; la <b>chaudière</b> (cuivre) condense l'eau même sous terre. L'eau des flaques rend parfois malade.</li>
+          <li>La <b>pluie remplit les trous et les puits ouverts</b> : couvre-les avec des <b>aérations</b> (le feuillage des arbres bloque aussi la pluie).</li>
+          <li><b>Coffre</b> : clic droit pour ouvrir le menu de rangement (déposer / retirer ce que tu veux). <b>Feu de camp</b> : clic droit pour cuire et fondre.</li>
+          <li>Sous terre, mine le <b>cuivre</b> puis le <b>diamant</b> tout au fond pour la pioche ultime.</li>
           <li>Dors la nuit au <b>lit</b> pour récupérer ton énergie.</li>
         </ul>
       </div>

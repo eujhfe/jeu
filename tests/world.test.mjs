@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { World, mulberry32 } from '../js/world.js';
-import { T, TILE, SURFACE, WORLD_W, WORLD_H } from '../js/constants.js';
+import { T, TILE, SURFACE, WORLD_W, WORLD_H, DEEP_Y, RECIPES } from '../js/constants.js';
 import { Game } from '../js/game.js';
 import { Player } from '../js/player.js';
 
@@ -88,13 +88,13 @@ test('les éboulements détectent les blocs flottants et épargnent les poutres'
   w.set(x, y, T.DIRT);
   const rng = mulberry32(1);
   let found = false;
-  for (let i = 0; i < 30 && !found; i++) {
+  for (let i = 0; i < 300 && !found; i++) {
     found = w.collapseCandidates(rng).some((c) => c.x === x && c.y === y);
   }
   assert.ok(found, 'bloc isolé détecté comme instable');
   w.set(x + 2, y, T.BEAM);
   let safe = true;
-  for (let i = 0; i < 30 && safe; i++) {
+  for (let i = 0; i < 300 && safe; i++) {
     safe = !w.collapseCandidates(rng).some((c) => c.x === x && c.y === y);
   }
   assert.ok(safe, 'la poutre protège le bloc');
@@ -187,4 +187,74 @@ test('simulation complète : un baril couvert ne se remplit pas', () => {
   for (let i = 0; i < 2000; i++) g.update(0.05);
   const units = g.world.barrelWater.get(g.world.idx(x, surf - 1));
   assert.equal(units, 0, 'le baril sous un toit reste vide');
+});
+
+test('simulation complète : la pluie remplit un trou dans le jardin', () => {
+  const g = new Game();
+  g.world = new World();
+  g.world.generate(5150);
+  const x = 80;
+  const surf = g.world.heights[x];
+  for (let y = surf; y < surf + 4; y++) g.world.set(x, y, T.AIR);
+  g.player = new Player((x + 3) * TILE, (g.world.heights[x + 3] - 3) * TILE);
+  g.rng = mulberry32(9);
+  g.weather = { state: 'rain', t: 99999, intensity: 0.55, flashT: 0 };
+  g.state = 'play';
+  for (let i = 0; i < 600; i++) g.update(0.05);
+  let water = 0;
+  for (let y = surf; y < surf + 4; y++) {
+    if (g.world.get(x, y) === T.WATER) water++;
+  }
+  assert.ok(water >= 2, `le trou creusé s'est rempli de pluie (${water} cases d'eau)`);
+});
+
+test('le feu de camp est fabricable', () => {
+  assert.ok(RECIPES.some((r) => r.out === 'campfire' && !r.station), 'recette feu de camp sans station');
+  const g = new Game();
+  g.give('wood', 5);
+  g.give('stone', 3);
+  const idx = RECIPES.findIndex((r) => r.out === 'campfire');
+  assert.ok(g.canCraft(RECIPES[idx]), 'craftable avec 5 bois + 3 pierre');
+  g.craft(idx);
+  assert.ok(g.hasItem('campfire'), 'feu de camp dans l\'inventaire');
+});
+
+test('le coffre stocke et restitue n\'importe quel objet', () => {
+  const g = new Game();
+  g.give('iron', 3);
+  g.give('apple', 2);
+  const i = 1234;
+  g.chestDeposit(i, 'iron');
+  g.chestDeposit(i, 'iron');
+  g.chestDeposit(i, 'apple');
+  assert.equal(g.inv.get('iron') || 0, 1, '2 fers déposés');
+  assert.equal((g.chestStores.get(i).get('iron') || 0), 2, '2 fers dans le coffre');
+  g.chestWithdraw(i, 'iron');
+  assert.equal(g.inv.get('iron') || 0, 2, '1 fer retiré');
+  assert.equal((g.chestStores.get(i).get('iron') || 0), 1);
+});
+
+test('la chaudière condense de l\'eau même sous terre', () => {
+  const g = new Game();
+  g.world = new World();
+  g.world.generate(4321);
+  const x = 50;
+  const y = DEEP_Y + 10;
+  g.world.set(x, y, T.BOILER);
+  g.player = new Player(x * TILE, (g.world.heights[x] - 3) * TILE);
+  g.rng = mulberry32(2);
+  g.state = 'play';
+  g.weather = { state: 'clear', t: 99999, intensity: 0, flashT: 0 };
+  for (let i = 0; i < 1400; i++) g.update(0.05);
+  const units = g.world.boilerWater.get(g.world.idx(x, y));
+  assert.ok(units >= 1, `la chaudière a condensé de l'eau (reçu : ${units})`);
+});
+
+test('cuivre et diamant existent dans les profondeurs', () => {
+  const w = new World();
+  w.generate(13579);
+  const counts = {};
+  for (const t of w.tiles) counts[t] = (counts[t] || 0) + 1;
+  assert.ok(counts[T.COPPER] > 40, 'minerais de cuivre présents');
+  assert.ok(counts[T.DIAMOND] > 8, 'diamants présents');
 });
