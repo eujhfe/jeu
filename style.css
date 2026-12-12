@@ -349,6 +349,36 @@ html, body {
 
 .empty { color: #888; font-size: 13px; padding: 8px; }
 
+.chest-cols {
+  display: flex;
+  gap: 16px;
+}
+
+.chest-col {
+  flex: 1;
+  min-width: 0;
+}
+
+.chest-col h3 {
+  font-size: 13px;
+  color: #ffd257;
+  margin-bottom: 8px;
+}
+
+.transfer-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  max-height: 300px;
+  overflow-y: auto;
+  padding: 2px;
+}
+
+.transfer-grid .inv-item {
+  font-size: 12px;
+  padding: 5px 8px;
+}
+
 .help-body { font-size: 13.5px; line-height: 1.65; }
 .help-body h3 { color: #ffd257; margin: 12px 0 4px; font-size: 14px; }
 .help-body ul { padding-left: 20px; }

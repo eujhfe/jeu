@@ -87,7 +87,7 @@ export class Game {
     this.quests = [
       { id: 'dig', label: 'Creuser ta première motte de terre', done: false, test: (g) => g.stats.dug >= 1 },
       { id: 'wood', label: 'Récolter 10 bois (casse les arbres)', done: false, test: (g) => (g.collected.wood || 0) >= 10 },
-      { id: 'tool', label: 'Fabriquer une pioche (touche C)', done: false, test: (g) => g.hasItem('pickaxe_wood') || g.hasItem('pickaxe_stone') || g.hasItem('pickaxe_iron') },
+      { id: 'tool', label: 'Fabriquer une pioche (touche C)', done: false, test: (g) => g.hasItem('pickaxe_wood') || g.hasItem('pickaxe_stone') || g.hasItem('pickaxe_iron') || g.hasItem('pickaxe_diamond') },
       { id: 'stone', label: 'Récolter 10 pierre', done: false, test: (g) => (g.collected.stone || 0) >= 10 },
       { id: 'walls', label: 'Poser 20 blocs de murs', done: false, test: (g) => g.stats.walls >= 20 },
       { id: 'furn', label: 'Installer un lit, un coffre et un baril', done: false, test: (g) => g.placed.bed && g.placed.chest && g.placed.barrel },
@@ -187,6 +187,9 @@ export class Game {
     if (this.timers.water <= 0) {
       world.simWaterStep(this.rng);
       this.timers.water = 0.22;
+    }
+    for (const [i, units] of world.boilerWater) {
+      world.boilerWater.set(i, Math.min(5, units + 0.022 * dt));
     }
     this.timers.collapse -= dt;
     if (this.timers.collapse <= 0) {
@@ -303,6 +306,15 @@ export class Game {
     const world = this.world;
     world.set(tx, ty, T.AIR);
     this.stats.dug++;
+    if (t === T.CHEST) {
+      const i = world.idx(tx, ty);
+      const m = this.chestStores.get(i);
+      if (m) {
+        for (const [item, n] of m) this.give(item, n);
+        this.chestStores.delete(i);
+        if (this.ui) this.ui.toast('Le contenu du coffre est récupéré.', 'info');
+      }
+    }
     let drops = [];
     if (t === T.BUSH) {
       drops = [['berry', 2], ['fiber', 1]];
@@ -380,6 +392,7 @@ export class Game {
     if (this.hasItem('pickaxe_wood')) this.toolPower = 1.6;
     if (this.hasItem('pickaxe_stone')) this.toolPower = 2.6;
     if (this.hasItem('pickaxe_iron')) this.toolPower = 4.2;
+    if (this.hasItem('pickaxe_diamond')) this.toolPower = 6.5;
   }
 
   canPlaceAt(tx, ty, tileId) {
@@ -448,44 +461,25 @@ export class Game {
       case T.CAMPFIRE:
         if (this.ui) this.ui.openCraft('campfire');
         break;
+      case T.BOILER:
       case T.BARREL: {
-        const units = world.barrelWater.get(i) || 0;
+        const store = t === T.BARREL ? world.barrelWater : world.boilerWater;
+        const units = store.get(i) || 0;
         if (units >= 1) {
-          world.barrelWater.set(i, units - 1);
+          store.set(i, units - 1);
           this.player.thirst = Math.min(100, this.player.thirst + 45);
           this.sfx.play('drink');
-          if (this.ui) this.ui.toast("Tu bois une gourde d'eau de pluie.", 'info');
-        } else {
+          if (this.ui) this.ui.toast(t === T.BARREL ? "Tu bois une gourde d'eau de pluie." : 'Tu bois une gourde d\'eau condensée.', 'info');
+        } else if (t === T.BARREL) {
           this.throttledMsg('barrel', "Le baril est vide : il se remplit sous la pluie, à l'air libre.");
-        }
-        break;
-      }
-      case T.CHEST: {
-        const sel = this.selectedItem();
-        if (sel && ITEMS[sel].food) {
-          this.take(sel, 1);
-          let m = this.chestStores.get(i);
-          if (!m) {
-            m = new Map();
-            this.chestStores.set(i, m);
-          }
-          m.set(sel, (m.get(sel) || 0) + 1);
-          this.sfx.play('place');
-          if (this.ui) this.ui.toast(`${ITEMS[sel].name} rangé dans le coffre.`, 'info');
         } else {
-          const m = this.chestStores.get(i);
-          if (m && m.size > 0) {
-            const [item, count] = [...m.entries()][0];
-            if (count <= 1) m.delete(item);
-            else m.set(item, count - 1);
-            this.give(item, 1);
-            this.sfx.play('pop');
-          } else {
-            this.throttledMsg('chest', 'Coffre vide. Sélectionne de la nourriture pour la ranger.');
-          }
+          this.throttledMsg('boiler', 'La chaudière est vide : elle condense l\'eau lentement, même sous terre.');
         }
         break;
       }
+      case T.CHEST:
+        if (this.ui) this.ui.openChest(i);
+        break;
       case T.WATER:
         this.player.thirst = Math.min(100, this.player.thirst + 30);
         if (Math.random() < 0.25) {
@@ -502,6 +496,30 @@ export class Game {
       default:
         break;
     }
+  }
+
+  chestDeposit(i, item) {
+    if ((this.inv.get(item) || 0) < 1) return;
+    this.take(item, 1);
+    let m = this.chestStores.get(i);
+    if (!m) {
+      m = new Map();
+      this.chestStores.set(i, m);
+    }
+    m.set(item, (m.get(item) || 0) + 1);
+    this.sfx.play('place');
+    this.invVersion++;
+  }
+
+  chestWithdraw(i, item) {
+    const m = this.chestStores.get(i);
+    const c = m ? (m.get(item) || 0) : 0;
+    if (c < 1) return;
+    if (c <= 1) m.delete(item);
+    else m.set(item, c - 1);
+    this.give(item, 1);
+    this.sfx.play('pop');
+    this.invVersion++;
   }
 
   sleep() {
@@ -564,9 +582,13 @@ export class Game {
     if (w.intensity > 0) {
       for (let x = 0; x < world.w; x++) {
         const y0 = world.firstBlock[x];
-        if (y0 < world.h && world.tiles[world.idx(x, y0)] === T.AIR && this.rng() < 0.16 * w.intensity) {
-          world.set(x, y0, T.WATER);
-        }
+        if (y0 <= 0 || y0 >= world.h) continue;
+        const blocker = world.tiles[world.idx(x, y0)];
+        if (!(SOLID.has(blocker) || blocker === T.WATER)) continue;
+        if (y0 <= world.heights[x]) continue;
+        const above = y0 - 1;
+        if (world.tiles[world.idx(x, above)] !== T.AIR) continue;
+        if (this.rng() < 0.1 * w.intensity) world.set(x, above, T.WATER);
       }
       for (const [i, units] of world.barrelWater) {
         const x = i % world.w, y = (i / world.w) | 0;
@@ -624,7 +646,7 @@ export class Game {
       const x = 2 + ((this.rng() * (world.w - 4)) | 0);
       const surf = world.heights[x];
       if (world.get(x, surf) !== T.GRASS) continue;
-      if (this.rng() < 0.5 && woodCount < 280) {
+      if (this.rng() < 0.5 && woodCount < 400) {
         const th = 3 + ((this.rng() * 3) | 0);
         let ok = true;
         for (let ty = surf - th - 2; ty < surf; ty++) {
@@ -662,7 +684,7 @@ export class Game {
   growMushrooms() {
     const world = this.world;
     world.ensureVent();
-    for (let k = 0; k < 12; k++) {
+    for (let k = 0; k < 16; k++) {
       const x = 2 + ((this.rng() * (world.w - 4)) | 0);
       const y = SURFACE + 6 + ((this.rng() * (world.h - SURFACE - 10)) | 0);
       const i = world.idx(x, y);

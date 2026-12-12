@@ -1,4 +1,4 @@
-import { T, WORLD_W, WORLD_H, SOLID, SURFACE } from './constants.js';
+import { T, WORLD_W, WORLD_H, SOLID, SURFACE, DEEP_Y } from './constants.js';
 
 export function mulberry32(seed) {
   let a = seed >>> 0;
@@ -21,7 +21,7 @@ export const ENC_PASS = new Set([
 
 const RAIN_BLOCK = new Set([T.LEAVES, T.VENT, T.WATER, T.DOOR]);
 
-const NATURAL = new Set([T.GRASS, T.DIRT, T.STONE, T.DEEP, T.COAL, T.IRON, T.GOLD, T.CRYSTAL]);
+const NATURAL = new Set([T.GRASS, T.DIRT, T.STONE, T.DEEP, T.COAL, T.IRON, T.GOLD, T.CRYSTAL, T.COPPER, T.DIAMOND]);
 
 function rle(arr) {
   const out = [];
@@ -57,6 +57,7 @@ export class World {
     this.lightSources = new Set();
     this.waterActive = new Set();
     this.barrelWater = new Map();
+    this.boilerWater = new Map();
     this.heights = new Int16Array(w);
   }
 
@@ -85,6 +86,8 @@ export class World {
     if (id === T.TORCH || id === T.CAMPFIRE || id === T.LANTERN) this.lightSources.add(i);
     if (id === T.BARREL) this.barrelWater.set(i, 0);
     else if (old === T.BARREL) this.barrelWater.delete(i);
+    if (id === T.BOILER) this.boilerWater.set(i, 0);
+    else if (old === T.BOILER) this.boilerWater.delete(i);
     this.computeCol(x);
     this.ventDirty = true;
   }
@@ -192,7 +195,7 @@ export class World {
 
   collapseCandidates(rng) {
     const out = [];
-    for (let k = 0; k < 400; k++) {
+    for (let k = 0; k < 600; k++) {
       const x = (rng() * this.w) | 0;
       const y = SURFACE + 1 + ((rng() * (this.h - SURFACE - 2)) | 0);
       const t = this.tiles[this.idx(x, y)];
@@ -217,6 +220,7 @@ export class World {
     this.lightSources.clear();
     this.waterActive.clear();
     this.barrelWater.clear();
+    this.boilerWater.clear();
 
     let hh = SURFACE;
     for (let x = 0; x < w; x++) {
@@ -234,7 +238,7 @@ export class World {
         if (y === surf) t = T.GRASS;
         else if (y < surf + dirtDepth) t = T.DIRT;
         else if (y >= h - 2) t = T.BEDROCK;
-        else if (y > 58) t = T.DEEP;
+        else if (y > DEEP_Y) t = T.DEEP;
         else t = T.STONE;
         this.tiles[y * w + x] = t;
       }
@@ -254,14 +258,16 @@ export class World {
         }
       }
     };
-    vein(T.COAL, 90, 26, 70, 6);
-    vein(T.IRON, 55, 36, 78, 5);
-    vein(T.GOLD, 22, 58, 80, 4);
-    vein(T.CRYSTAL, 10, 66, 82, 3);
+    vein(T.COAL, 130, 26, 85, 6);
+    vein(T.COPPER, 70, 30, 68, 5);
+    vein(T.IRON, 80, 40, 98, 5);
+    vein(T.GOLD, 30, 62, 102, 4);
+    vein(T.CRYSTAL, 16, 72, 106, 3);
+    vein(T.DIAMOND, 14, 88, 106, 3);
 
-    for (let c = 0; c < 10; c++) {
+    for (let c = 0; c < 16; c++) {
       let x = 8 + ((rng() * (w - 16)) | 0);
-      let y = 30 + ((rng() * (h - 40)) | 0);
+      let y = 30 + ((rng() * (h - 60)) | 0);
       const steps = 30 + ((rng() * 50) | 0);
       for (let s = 0; s < steps; s++) {
         const r = 1 + ((rng() * 2) | 0);
@@ -332,6 +338,7 @@ export class World {
       visited: rle(this.visited),
       doors: [...this.doorsOpen],
       barrels: [...this.barrelWater.entries()],
+      boilers: [...this.boilerWater.entries()],
     };
   }
 
@@ -341,12 +348,14 @@ export class World {
     unrle(d.visited, wd.visited);
     wd.doorsOpen = new Set(d.doors);
     wd.barrelWater = new Map(d.barrels);
+    wd.boilerWater = new Map(d.boilers || []);
     wd.computeAllCols();
     wd.ventDirty = true;
     for (let i = 0; i < wd.tiles.length; i++) {
       const t = wd.tiles[i];
       if (t === T.WATER) wd.waterActive.add(i);
       if (t === T.TORCH || t === T.CAMPFIRE || t === T.LANTERN) wd.lightSources.add(i);
+      if (t === T.BOILER && !wd.boilerWater.has(i)) wd.boilerWater.set(i, 0);
     }
     return wd;
   }
